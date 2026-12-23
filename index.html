@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مصاريفي</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f6b52">
+<link rel="icon" href="masarifi-icon-192.png">
+<meta name="claude:search" content="تطبيق لتتبع المصاريف اليومية بالعربية. تضيف المبلغ والفئة وتحدد ميزانية شهرية وترى توزيع الإنفاق. Arabic expense and budget tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef4f1;--card:#fff;--ink:#12342b;--mute:#587068;--main:#0f6b52;--on:#fff;--warn:#b83a2e;--line:#d5e3dd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1b17;--card:#152822;--ink:#e4f2ec;--mute:#93ada3;--main:#4fc9a2;--on:#07201a;--warn:#ff8a7a;--line:#264239}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1b17;--card:#152822;--ink:#e4f2ec;--mute:#93ada3;--main:#4fc9a2;--on:#07201a;--warn:#ff8a7a;--line:#264239}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Alexandria,system-ui,sans-serif;font-size:15px}
+main{max-width:480px;margin:auto;padding:16px}
+h1{font-size:18px;margin:0 0 12px}h2{font-size:15px;margin:24px 0 8px}
+.total{font-size:42px;font-weight:800;margin:0}
+.mute{color:var(--mute);font-size:13px;margin:4px 0}
+.meter,.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}
+.meter i,.bar i{display:block;height:100%;background:var(--main)}
+.over{color:var(--warn)}.meter i.over{background:var(--warn)}
+.box{background:var(--card);border-radius:16px;padding:14px}
+input,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+button{cursor:pointer}
+button.main,button[aria-pressed=true]{background:var(--main);color:var(--on);border-color:var(--main)}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.full{width:100%}.row{display:flex;gap:8px;align-items:center}.row>.grow{flex:1}
+li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+ul{list-style:none;margin:0;padding:0}
+</style>
+</head>
+<body>
+<main>
+<div class="row"><h1 class="grow">مصاريفي</h1><select id="lang" aria-label="Language" style="font:inherit;background:var(--card);color:var(--ink)"><option value="0">العربية</option><option value="1">Français</option><option value="2">English</option></select></div>
+<div id="due" class="over" role="alert"></div>
+<section class="box">
+<p class="mute">صرفت هذا الشهر</p>
+<p class="total" id="month"></p>
+<div class="meter"><i id="fill"></i></div>
+<p class="mute" id="left"></p>
+<p class="mute" id="today"></p>
+</section>
+
+<h2>مصروف جديد</h2>
+<section class="box">
+<input class="full" id="amount" inputmode="decimal" placeholder="المبلغ" aria-label="المبلغ">
+<div class="cats" id="cats"></div>
+<input class="full" id="note" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة">
+<label class="row mute"><input type="checkbox" id="rep"><span>يتكرر كل شهر</span></label>
+<p class="over mute" id="err" role="alert"></p>
+<button class="main full" id="add">أضف المصروف</button>
+</section>
+
+<h2>تذكير الفواتير</h2>
+<section class="box">
+<label>اسم الفاتورة<input class="full" id="bname"></label>
+<label>يوم الدفع من كل شهر (1 إلى 31)<input class="full" id="bday" inputmode="numeric"></label>
+<p class="over mute" id="berr"></p>
+<button class="main full" id="badd">أضف الفاتورة</button>
+<ul id="bills"></ul>
+</section>
+
+<h2>دفتر الديون</h2>
+<section class="box">
+<label>اسم الشخص<input class="full" id="dname"></label>
+<label>المبلغ<input class="full" id="damount" inputmode="decimal"></label>
+<select class="full" id="dtype" style="font:inherit;background:var(--card);color:var(--ink);padding:10px"><option value="0">أقرضته (لي عنده)</option><option value="1">أقرضني (عليّ له)</option></select>
+<label>موعد السداد (اختياري)<input class="full" type="date" id="ddate"></label>
+<p class="over mute" id="derr"></p>
+<button class="main full" id="dadd">أضف الدين</button>
+<p id="dsum"></p>
+<ul id="debts"></ul>
+</section>
+
+<h2>الدخل وهدف الادخار</h2>
+<section class="box">
+<label>الدخل الشهري<input class="full" id="income" inputmode="decimal"></label>
+<p id="net"></p>
+<label>ماذا تريد أن تشتري؟<input class="full" id="gname"></label>
+<div class="row"><label class="grow">ثمنه<input class="full" id="gprice" inputmode="decimal"></label><label class="grow">ادخرت منه<input class="full" id="gsaved" inputmode="decimal"></label></div>
+<p class="mute" id="gleft"></p>
+<div class="meter"><i id="gfill"></i></div>
+</section>
+
+<h2>نصائح للتوفير</h2>
+<div class="box" id="tips" aria-live="polite"></div>
+
+<h2>أين يذهب مالك هذا الشهر</h2>
+<div id="stats"></div>
+
+<h2>مقارنة بالشهر الماضي</h2>
+<div class="box" id="cmp"></div>
+
+<h2>آخر العمليات</h2>
+<ul id="list"></ul>
+
+<h2>الإعدادات</h2>
+<div class="row">
+<label class="grow">الميزانية الشهرية<input class="full" id="budget" inputmode="decimal"></label>
+<label>العملة<input class="full" id="cur" size="6" maxlength="6"></label>
+</div>
+<h2>المصاريف المتكررة</h2>
+<ul id="recs"></ul>
+
+<h2>قفل برمز سري</h2>
+<input class="full" id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="رمز من 4 أرقام">
+<div class="row"><button class="grow" id="pinon">فعّل القفل</button><button class="grow" id="pinoff">ألغِ القفل</button></div>
+<p class="mute" id="pmsg"></p>
+<div id="lock" style="display:none;position:fixed;inset:0;z-index:20;background:var(--bg);flex-direction:column;justify-content:center;gap:12px;padding:32px">
+<input id="code" type="password" inputmode="numeric" maxlength="4" placeholder="رمز من 4 أرقام">
+<button class="main" id="open">افتح</button>
+<p class="over" id="lmsg"></p>
+<button id="forgot">نسيت الرمز؟ امسح كل البيانات</button>
+</div>
+
+<h2>نسخة احتياطية</h2>
+<p class="mute">اعرض النسخة ثم انسخها واحفظها في مكان آمن. لاسترجاعها الصقها هنا.</p>
+<textarea class="full" id="backup" rows="3" dir="ltr" data-raw></textarea>
+<div class="row"><button class="grow" id="show">اعرض النسخة</button><button class="grow" id="restore">استرجع</button></div>
+<p class="mute" id="bmsg"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const CATS=['🍽️ أكل','🥙 أكل في الشارع','☕ قهوة','🚬 سجائر','🍺 كحول','🏠 كراء المنزل','🚌 تنقل','🧾 فواتير','🛍️ تسوق','💊 صحة','🎮 ترفيه','📦 أخرى'];
+let s={items:[],budget:0,cur:'د.ت'},cat=CATS[0];
+try{s=Object.assign(s,JSON.parse(localStorage.getItem('masarifi'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('masarifi',JSON.stringify(s))}catch(e){$('err').textContent='تعذّر الحفظ على هذا الهاتف.'}};
+const num=v=>parseFloat(v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٫]/g,'.'));
+const money=n=>(Math.round(n*1000)/1000)+' '+s.cur;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+function render(){
+  const now=new Date(),m=s.items.filter(i=>{const d=new Date(i.t);return d.getMonth()==now.getMonth()&&d.getFullYear()==now.getFullYear()});
+  const sum=a=>a.reduce((x,i)=>x+i.a,0),total=sum(m),over=s.budget>0&&total>s.budget;
+  $('month').textContent=money(total);
+  $('today').textContent='اليوم: '+money(sum(m.filter(i=>new Date(i.t).getDate()==now.getDate())));
+  $('fill').style.width=s.budget>0?Math.min(100,total/s.budget*100)+'%':'0';
+  $('fill').className=over?'over':'';
+  $('left').className='mute'+(over?' over':'');
+  $('left').textContent=!s.budget?'حدّد ميزانيتك في الإعدادات أسفل الصفحة.':over?'تجاوزت الميزانية بـ '+money(total-s.budget):(total>=s.budget*.8?'انتبه، اقتربت من الحد. ':'')+'المتبقي: '+money(s.budget-total);
+  $('stats').replaceChildren(...CATS.map(c=>[c,sum(m.filter(i=>i.c==c))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{
+    const d=el('div'),b=el('div','','bar'),i=el('i');i.style.width=v/total*100+'%';b.append(i);d.append(el('p',c+': '+money(v),'mute'),b);return d}));
+  if(!total)$('stats').append(el('p','أضف أول مصروف ليظهر التوزيع.','mute'));
+  const of=c=>m.filter(i=>i.c==c),tips=[];
+  const cafe=of('☕ قهوة'),days={};
+  cafe.forEach(i=>{const k=new Date(i.t).getDate();(days[k]=days[k]||[]).push(i.a)});
+  const extra=Object.values(days).reduce((x,d)=>x+d.slice(1).reduce((p,q)=>p+q,0),0);
+  if(extra)tips.push('☕ حاول أن تشرب قهوة واحدة في اليوم. القهوة الزائدة كلفتك هذا الشهر '+money(extra)+'.');
+  const street=of('🥙 أكل في الشارع');
+  if(street.length>=3)tips.push('🥙 أكلت في الشارع '+street.length+' مرات. اطبخ في المنزل أكثر، فإذا عوّضت نصفها قد توفّر حوالي '+money(sum(street)/4)+' (بافتراض أن الطبخ بنصف السعر).');
+  const cig=sum(of('🚬 سجائر'));
+  if(cig)tips.push('🚬 إذا قلّلت السجائر إلى النصف توفّر حوالي '+money(cig/2)+'، وصحتك تربح أيضًا.');
+  const alc=sum(of('🍺 كحول'));
+  if(alc)tips.push('🍺 إذا قلّلت الكحول إلى النصف توفّر حوالي '+money(alc/2)+'.');
+  $('tips').replaceChildren(...(tips.length?tips:['لا توجد نصائح بعد. واصل تسجيل مصاريفك.']).map(t=>el('p',t)));
+  extra(m,total);bills();debts();
+  $('list').replaceChildren(...s.items.slice(0,30).map(it=>{
+    const li=el('li'),info=el('div','','grow'),x=el('button','حذف');
+    info.style.flex=1;
+    const note=el('div',it.n);note.dataset.raw=1;
+    info.append(el('div',it.c),note,el('div',new Date(it.t).toLocaleDateString('ar-TN'),'mute'));
+    x.onclick=()=>{if(x.dataset.sure){s.items=s.items.filter(y=>y!==it);save();render()}else{x.dataset.sure=1;x.textContent='تأكيد؟';x.className='over'}};
+    li.append(info,el('b',money(it.a)),x);return li}));
+}
+function drawCats(){$('cats').replaceChildren(...CATS.map(c=>{const b=el('button',c);b.setAttribute('aria-pressed',c==cat);b.onclick=()=>{cat=c;drawCats()};return b}))}
+$('add').onclick=()=>{
+  const a=num($('amount').value);
+  if(!(a>0)){$('err').textContent='اكتب مبلغًا أكبر من صفر.';return}
+  $('err').textContent='';
+  s.items.unshift({a,c:cat,n:$('note').value.trim(),t:Date.now()});
+  if($('rep').checked)(s.rec=s.rec||[]).push({a,c:cat,n:$('note').value.trim(),last:mk(Date.now())});
+  $('rep').checked=false;
+  $('amount').value=$('note').value='';save();render()};
+$('budget').value=s.budget||'';$('cur').value=s.cur;
+$('budget').oninput=e=>{s.budget=num(e.target.value)||0;save();render()};
+$('cur').oninput=e=>{s.cur=e.target.value;save();render()};
+function mk(t){const d=new Date(t);return d.getFullYear()*12+d.getMonth()}
+function extra(m,total){
+  const left=(s.income||0)-total;
+  $('net').textContent=s.income?'الباقي من الدخل: '+money(left):'';
+  $('net').className=left<0?'over':'';
+  const price=s.gprice||0,got=s.gsaved||0;
+  $('gleft').textContent=!price?'':got>=price?'مبروك، وصلت إلى هدفك!':'بقي لك: '+money(price-got);
+  $('gfill').style.width=price?Math.min(100,got/price*100)+'%':'0';
+  const prev=s.items.filter(i=>mk(i.t)==mk(Date.now())-1),sum=a=>a.reduce((x,i)=>x+i.a,0);
+  const lines=prev.length?[el('p','الشهر الماضي: '+money(sum(prev))),...CATS.map(c=>{const d=sum(m.filter(i=>i.c==c))-sum(prev.filter(i=>i.c==c));return d?el('p',c+': '+(d>0?'أكثر بـ ':'أقل بـ ')+money(Math.abs(d)),d>0?'over':''):null}).filter(Boolean)]:[el('p','ستظهر المقارنة عندما يكون لديك مصاريف من الشهر الماضي.','mute')];
+  $('cmp').replaceChildren(...lines);
+  $('recs').replaceChildren(...(s.rec||[]).map(r=>{const li=el('li'),t=el('span',r.c),x=el('button','أوقف التكرار');t.style.flex=1;x.onclick=()=>{s.rec=s.rec.filter(y=>y!==r);save();render()};li.append(t,el('b',money(r.a)),x);return li}));
+}
+(s.rec||[]).forEach(r=>{if(r.last<mk(Date.now())){s.items.unshift({a:r.a,c:r.c,n:r.n,t:Date.now()});r.last=mk(Date.now());save()}});
+for(const k of ['income','gprice','gsaved','gname']){$(k).value=s[k]||'';$(k).oninput=e=>{s[k]=k=='gname'?e.target.value:num(e.target.value)||0;save();render()}}
+$('show').onclick=()=>{$('backup').value=JSON.stringify(s,(k,v)=>k=='pin'?undefined:v);$('backup').select();$('bmsg').textContent='انسخ النص المحدد.'};
+$('restore').onclick=()=>{
+  const b=$('restore');
+  if(!b.dataset.sure){b.dataset.sure=1;$('bmsg').textContent='سيتم استبدال بياناتك الحالية. اضغط مرة ثانية للتأكيد.';return}
+  delete b.dataset.sure;
+  try{const d=JSON.parse($('backup').value);if(!Array.isArray(d.items))throw 0;d.pin=s.pin;s=d;save();for(const k of ['income','gprice','gsaved','gname','budget','cur'])$(k).value=s[k]||'';render();$('bmsg').textContent='تم استرجاع البيانات.'}catch(e){$('bmsg').textContent='النص غير صحيح.'}
+};
+function dueDate(b){const n=new Date(),o=b.paid>=mk(n)?1:0,last=new Date(n.getFullYear(),n.getMonth()+o+1,0).getDate();return new Date(n.getFullYear(),n.getMonth()+o,Math.min(b.d,last))}
+function bills(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const ymd=d=>''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  const alerts=[];
+  $('bills').replaceChildren(...(s.bills||[]).map(b=>{
+    const d=dueDate(b),left=Math.round((d-today)/864e5);
+    const status=left<0?'متأخرة: ':left==0?'اليوم موعد الدفع: ':'باقي على الدفع (بالأيام): ';
+    const text=status+(left>0?left:d.toLocaleDateString('ar-TN'));
+    const name=el('b',b.n);name.dataset.raw=1;
+    if(left<=3){const p=el('p'),n=el('b',b.n+' ');n.dataset.raw=1;p.append(n,el('span',text));alerts.push(p)}
+    const li=el('li'),info=el('div'),pay=el('button','تم الدفع'),del=el('button','حذف'),a=el('a','أضف إلى تقويم الهاتف');
+    info.style.flex=1;
+    const rule='RRULE:FREQ=MONTHLY'+(b.d>28?';BYMONTHDAY='+Array.from({length:b.d-27},(_,i)=>28+i).join(',')+';BYSETPOS=-1':'');
+    const next=new Date(d);next.setDate(next.getDate()+1);
+    a.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(b.n)+'&dates='+ymd(d)+'/'+ymd(next)+'&recur='+encodeURIComponent(rule);
+    a.target='_blank';a.rel='noopener';a.style.color='var(--main)';
+    info.append(name,el('div',text,left<=3?'over mute':'mute'),a);
+    pay.onclick=()=>{b.paid=mk(d);save();render()};
+    del.onclick=()=>{if(del.dataset.sure){s.bills=s.bills.filter(y=>y!==b);save();render()}else{del.dataset.sure=1;del.textContent='تأكيد؟'}};
+    li.append(info);if(left<=7)li.append(pay);li.append(del);return li}));
+  $('due').replaceChildren(...alerts);
+}
+$('badd').onclick=()=>{
+  const n=$('bname').value.trim(),d=Math.floor(num($('bday').value));
+  if(!n||!(d>=1&&d<=31)){$('berr').textContent='اكتب الاسم ويومًا بين 1 و31.';return}
+  $('berr').textContent='';
+  const now=new Date();
+  (s.bills=s.bills||[]).push({n,d,paid:d<now.getDate()?mk(now):mk(now)-1});
+  $('bname').value=$('bday').value='';save();render()};
+function debts(){
+  const list=s.debts||[],total=me=>list.filter(x=>x.me==me).reduce((t,x)=>t+x.a,0);
+  $('dsum').textContent=list.length?'لي: '+money(total(false))+' ، '+'عليّ: '+money(total(true)):'';
+  const today=new Date();today.setHours(0,0,0,0);
+  $('debts').replaceChildren(...list.map(x=>{
+    const li=el('li'),info=el('div'),ok=el('button','تم السداد'),name=el('b',x.n),kind=el('div',(x.me?'عليّ: ':'لي: ')+money(x.a),'mute');
+    info.style.flex=1;name.dataset.raw=1;info.append(name,kind);
+    if(x.due){const d=new Date(x.due+'T00:00');info.append(el('div',d.toLocaleDateString('ar-TN'),'mute'));
+      if((d-today)/864e5<=3){const p=el('p'),n=el('b',x.n+' ');n.dataset.raw=1;p.append(n,el('span','موعد السداد: '),el('span',d.toLocaleDateString('ar-TN')));$('due').append(p)}}
+    ok.onclick=()=>{if(ok.dataset.sure){s.debts=s.debts.filter(y=>y!==x);save();render()}else{ok.dataset.sure=1;ok.textContent='تأكيد؟'}};
+    li.append(info,ok);return li}));
+}
+$('dadd').onclick=()=>{
+  const n=$('dname').value.trim(),a=num($('damount').value);
+  if(!n||!(a>0)){$('derr').textContent='اكتب الاسم والمبلغ.';return}
+  $('derr').textContent='';
+  (s.debts=s.debts||[]).push({n,a,me:$('dtype').value=='1',due:$('ddate').value});
+  $('dname').value=$('damount').value=$('ddate').value='';save();render()};
+const lock=on=>{$('lock').style.display=on&&s.pin?'flex':'none';$('code').value='';$('lmsg').textContent=''};
+$('pinon').onclick=()=>{const p=$('pin').value;if(!/^\d{4}$/.test(p)){$('pmsg').textContent='اكتب 4 أرقام.';return}s.pin=p;$('pin').value='';save();$('pmsg').textContent='القفل مفعّل.'};
+$('pinoff').onclick=()=>{delete s.pin;save();$('pmsg').textContent='القفل متوقف.'};
+$('open').onclick=()=>{if($('code').value===s.pin)lock(false);else $('lmsg').textContent='رمز غير صحيح.'};
+$('forgot').onclick=()=>{const b=$('forgot');if(!b.dataset.sure){b.dataset.sure=1;$('lmsg').textContent='اضغط مرة ثانية لمسح كل البيانات.';return}delete b.dataset.sure;s={items:[],budget:0,cur:'د.ت'};save();for(const k of ['income','gprice','gsaved','gname','budget','backup'])$(k).value='';$('cur').value=s.cur;lock(false);render()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){lock(true);translate()}});
+lock(true);
+drawCats();render();
+const D=[
+['دفتر الديون','Carnet de dettes','Debt book'],['اسم الشخص','Nom de la personne','Person’s name'],['أقرضته (لي عنده)','J’ai prêté (on me doit)','I lent (owed to me)'],['أقرضني (عليّ له)','J’ai emprunté (je dois)','I borrowed (I owe)'],['موعد السداد (اختياري)','Échéance (facultatif)','Due date (optional)'],['موعد السداد: ','Échéance : ','Due: '],['أضف الدين','Ajouter la dette','Add debt'],['تم السداد','Remboursé','Settled'],['لي: ','On me doit : ','Owed to me: '],['عليّ: ','Je dois : ','I owe: '],['اكتب الاسم والمبلغ.','Saisissez le nom et le montant.','Enter a name and amount.'],['قفل برمز سري','Verrouillage par code','PIN lock'],['رمز من 4 أرقام','Code à 4 chiffres','4-digit code'],['فعّل القفل','Activer','Turn on'],['ألغِ القفل','Désactiver','Turn off'],['افتح','Ouvrir','Unlock'],['نسيت الرمز؟ امسح كل البيانات','Code oublié ? Tout effacer','Forgot code? Erase all data'],['اضغط مرة ثانية لمسح كل البيانات.','Appuyez encore pour tout effacer.','Tap again to erase everything.'],['رمز غير صحيح.','Code incorrect.','Wrong code.'],['اكتب 4 أرقام.','Saisissez 4 chiffres.','Enter 4 digits.'],['القفل مفعّل.','Verrou activé.','Lock is on.'],['القفل متوقف.','Verrou désactivé.','Lock is off.'],
+['تذكير الفواتير','Rappel des factures','Bill reminders'],['اسم الفاتورة','Nom de la facture','Bill name'],['يوم الدفع من كل شهر (1 إلى 31)','Jour de paiement chaque mois (1 à 31)','Payment day each month (1 to 31)'],['أضف الفاتورة','Ajouter la facture','Add bill'],['تم الدفع','Payée','Paid'],['أضف إلى تقويم الهاتف','Ajouter à l’agenda','Add to phone calendar'],['متأخرة: ','En retard : ','Overdue: '],['اليوم موعد الدفع: ','À payer aujourd’hui : ','Due today: '],['باقي على الدفع (بالأيام): ','Jours restants : ','Days left: '],['اكتب الاسم ويومًا بين 1 و31.','Saisissez un nom et un jour entre 1 et 31.','Enter a name and a day from 1 to 31.'],
+['يتكرر كل شهر','Chaque mois','Repeats monthly'],['الدخل وهدف الادخار','Revenu et objectif','Income and savings goal'],['الدخل الشهري','Revenu mensuel','Monthly income'],['الباقي من الدخل: ','Reste du revenu : ','Left from income: '],['ماذا تريد أن تشتري؟','Que voulez-vous acheter ?','What do you want to buy?'],['ثمنه','Prix','Price'],['ادخرت منه','Déjà épargné','Saved so far'],['مبروك، وصلت إلى هدفك!','Bravo, objectif atteint !','Congrats, goal reached!'],['بقي لك: ','Il manque : ','Still needed: '],['مقارنة بالشهر الماضي','Comparaison avec le mois dernier','Compared with last month'],['الشهر الماضي: ','Mois dernier : ','Last month: '],['أكثر بـ ','plus de ','up '],['أقل بـ ','moins de ','down '],['ستظهر المقارنة عندما يكون لديك مصاريف من الشهر الماضي.','La comparaison apparaîtra avec des dépenses du mois dernier.','Comparison appears once you have last month’s expenses.'],['المصاريف المتكررة','Dépenses récurrentes','Recurring expenses'],['أوقف التكرار','Arrêter','Stop'],['نسخة احتياطية','Sauvegarde','Backup'],['اعرض النسخة ثم انسخها واحفظها في مكان آمن. لاسترجاعها الصقها هنا.','Affichez la copie, copiez-la et gardez-la. Pour restaurer, collez-la ici.','Show the copy, copy it and keep it safe. Paste it here to restore.'],['اعرض النسخة','Afficher','Show copy'],['استرجع','Restaurer','Restore'],['انسخ النص المحدد.','Copiez le texte sélectionné.','Copy the selected text.'],['سيتم استبدال بياناتك الحالية. اضغط مرة ثانية للتأكيد.','Vos données seront remplacées. Appuyez encore pour confirmer.','Your data will be replaced. Tap again to confirm.'],['تم استرجاع البيانات.','Données restaurées.','Data restored.'],['النص غير صحيح.','Texte non valide.','Invalid text.'],
+['مصاريفي','Mes dépenses','My expenses'],['صرفت هذا الشهر','Dépensé ce mois','Spent this month'],['مصروف جديد','Nouvelle dépense','New expense'],['المبلغ','Montant','Amount'],['ملاحظة (اختياري)','Note (facultatif)','Note (optional)'],['أضف المصروف','Ajouter la dépense','Add expense'],['نصائح للتوفير','Conseils d’économie','Saving tips'],['أين يذهب مالك هذا الشهر','Où va votre argent ce mois','Where your money goes this month'],['آخر العمليات','Dernières opérations','Recent entries'],['الإعدادات','Réglages','Settings'],['الميزانية الشهرية','Budget mensuel','Monthly budget'],['العملة','Devise','Currency'],['اليوم: ','Aujourd’hui : ','Today: '],['حدّد ميزانيتك في الإعدادات أسفل الصفحة.','Fixez votre budget dans les réglages en bas.','Set your budget in the settings below.'],['تجاوزت الميزانية بـ ','Budget dépassé de ','Over budget by '],['انتبه، اقتربت من الحد. ','Attention, limite proche. ','Careful, near the limit. '],['المتبقي: ','Reste : ','Left: '],['أضف أول مصروف ليظهر التوزيع.','Ajoutez une dépense pour voir la répartition.','Add an expense to see the breakdown.'],['حذف','Supprimer','Delete'],['تأكيد؟','Confirmer ?','Confirm?'],['اكتب مبلغًا أكبر من صفر.','Saisissez un montant supérieur à zéro.','Enter an amount above zero.'],['تعذّر الحفظ على هذا الهاتف.','Impossible d’enregistrer sur ce téléphone.','Couldn’t save on this phone.'],
+['أكل في الشارع','Repas dehors','Eating out'],['أكل','Nourriture','Food'],['قهوة','Café','Coffee'],['سجائر','Cigarettes','Cigarettes'],['كحول','Alcool','Alcohol'],['كراء المنزل','Loyer','Rent'],['تنقل','Transport','Transport'],['فواتير','Factures','Bills'],['تسوق','Achats','Shopping'],['صحة','Santé','Health'],['ترفيه','Loisirs','Fun'],['أخرى','Autre','Other'],
+['حاول أن تشرب قهوة واحدة في اليوم. القهوة الزائدة كلفتك هذا الشهر ','Essayez un seul café par jour. Les cafés en plus vous ont coûté ce mois ','Try one coffee a day. Extra coffees cost you this month '],['أكلت في الشارع ','Repas pris dehors : ','Meals eaten out: '],[' مرات. اطبخ في المنزل أكثر، فإذا عوّضت نصفها قد توفّر حوالي ',' fois. Cuisinez plus : en remplaçant la moitié, vous pourriez économiser environ ',' times. Cook more: replacing half could save about '],[' (بافتراض أن الطبخ بنصف السعر).',' (si cuisiner coûte moitié moins).',' (assuming home cooking costs half).'],['إذا قلّلت السجائر إلى النصف توفّر حوالي ','Deux fois moins de cigarettes : environ ','Halving cigarettes saves about '],['، وصحتك تربح أيضًا.',' économisés, et votre santé y gagne.',', and your health gains too.'],['إذا قلّلت الكحول إلى النصف توفّر حوالي ','Deux fois moins d’alcool : économie d’environ ','Halving alcohol saves about '],['لا توجد نصائح بعد. واصل تسجيل مصاريفك.','Pas encore de conseils. Continuez à noter vos dépenses.','No tips yet. Keep logging.'],['د.ت','DT','TND']
+].sort((a,b)=>b[0].length-a[0].length);
+let L=0;try{L=+localStorage.getItem('masarifi-lang')||0}catch(e){}
+const tr=x=>L?D.reduce((r,d)=>r.split(d[0]).join(d[L]),x):x;
+function translate(){
+  document.documentElement.lang=['ar','fr','en'][L];document.documentElement.dir=L?'ltr':'rtl';
+  const w=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){const p=n.parentElement;if(p.closest('#lang,[data-raw]'))continue;if(n.ar===undefined)n.ar=n.nodeValue;n.nodeValue=tr(n.ar)}
+  document.querySelectorAll('input[placeholder]').forEach(i=>{i.ar=i.ar||i.placeholder;i.placeholder=tr(i.ar);i.setAttribute('aria-label',i.placeholder)});
+}
+$('lang').value=L;
+$('lang').onchange=e=>{L=+e.target.value;try{localStorage.setItem('masarifi-lang',L)}catch(x){}translate()};
+document.addEventListener('click',translate);document.addEventListener('input',translate);
+translate();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
