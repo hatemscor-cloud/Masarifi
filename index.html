@@ -155,7 +155,7 @@ function render(){
   const alc=sum(of('🍺 كحول'));
   if(alc)tips.push('🍺 إذا قلّلت الكحول إلى النصف توفّر حوالي '+money(alc/2)+'.');
   $('tips').replaceChildren(...(tips.length?tips:['لا توجد نصائح بعد. واصل تسجيل مصاريفك.']).map(t=>el('p',t)));
-  extra(m,total);bills();debts();
+  overview(m,total);bills();debts();
   $('list').replaceChildren(...s.items.slice(0,30).map(it=>{
     const li=el('li'),info=el('div','','grow'),x=el('button','حذف');
     info.style.flex=1;
@@ -177,7 +177,7 @@ $('budget').value=s.budget||'';$('cur').value=s.cur;
 $('budget').oninput=e=>{s.budget=num(e.target.value)||0;save();render()};
 $('cur').oninput=e=>{s.cur=e.target.value;save();render()};
 function mk(t){const d=new Date(t);return d.getFullYear()*12+d.getMonth()}
-function extra(m,total){
+function overview(m,total){
   const left=(s.income||0)-total;
   $('net').textContent=s.income?'الباقي من الدخل: '+money(left):'';
   $('net').className=left<0?'over':'';
